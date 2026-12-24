@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration System</title>
+    <style>
+        body {
+    font-family: Arial, sans-serif;
+    background-color: #f0f4f8;
+    margin: 30px;
+}
+
+h1, h2 {
+    color: #234b78;
+}
+
+form {
+    background-color: white;
+    padding: 25px;
+    border-radius: 10px;
+    max-width: 500px;
+}
+
+input, select, textarea {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+button {
+    background-color: #2563eb;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #1d4ed8;
+}
+        
+    </style>
+</head>
+<body>
+
+    <h1>Welcome to Student Registration Portal</h1>
+    <h2>Student Registration Form</h2>
+
+    <form id="studentForm">
+
+        <label>Student Number:</label>
+        <input type="text" id="studentNumber" name="StudentNumber" required>
+        <br><br>
+
+        <label>First Name:</label>
+        <input type="text" id="firstName" name="FirstName" required>
+        <br><br>
+
+        <label>Last Name:</label>
+        <input type="text" id="lastName" name="LastName" required>
+        <br><br>
+
+        <label>Email:</label>
+        <input type="email" id="email" name="Email" required>
+        <br><br>
+
+        <label>Phone:</label>
+        <input type="tel" id="phone" name="Phone">
+        <br><br>
+
+        <label>Course:</label>
+        <input type="text" id="course" name="Course">
+        <br><br>
+
+        <label>Date of Birth:</label>
+        <input type="date" id="dateOfBirth" name="DateOfBirth">
+        <br><br>
+
+        <label>Gender:</label>
+        <select id="gender" name="Gender">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+        </select>
+        <br><br>
+
+        <label>Address:</label>
+        <textarea id="address" name="Address"></textarea>
+        <br><br>
+
+        <button type="submit">Register Student</button>
+
+    </form>
+    <h2>Registered Students</h2>
+<button type="button" onclick="loadStudents()">View Students</button>
+<div id="studentList"></div>
+
+    <script>
+        let editingStudentId=null;
+        document.getElementById("studentForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const formData = new FormData(this);
+            const student = Object.fromEntries(formData.entries());
+
+            try {
+                const response = await fetch(
+    editingStudentId === null ? "/students" : "/students/" + editingStudentId,
+    {
+        method: editingStudentId === null ? "POST" : "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(student)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message);
+                    this.reset();
+                    editingStudentId = null;
+loadStudents();
+                } else {
+                    alert(result.message || "Registration failed");
+                }
+            } catch (error) {
+                alert("Unable to connect to the server");
+            }
+        });
+        async function loadStudents() {
+    try {
+        const response = await fetch("/students");
+        const students = await response.json();
+
+        const studentList = document.getElementById("studentList");
+        studentList.innerHTML = "";
+
+        students.forEach(student => {
+            const p = document.createElement("p");
+            p.textContent =
+                student.StudentNumber + " - " +
+                student.FirstName + " " +
+                student.LastName + " - " +
+                student.Course;
+
+            studentList.appendChild(p);
+            const deleteButton = document.createElement("button");
+deleteButton.textContent = "Delete";
+deleteButton.onclick = function() {
+    deleteStudent(student.StudentID);
+};
+studentList.appendChild(deleteButton);
+const editButton = document.createElement("button");
+editButton.textContent = "Edit";
+
+editButton.onclick = function() {
+    editStudent(student);
+};
+
+studentList.appendChild(editButton);
+        });
+
+    } catch (error) {
+        alert("Unable to load students");
+    }
+}
+async function deleteStudent(studentId) {
+    if (!confirm("Are you sure you want to delete this student?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/students/" + studentId, {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert("Student deleted successfully");
+            loadStudents();
+        } else {
+            alert(result.message || "Delete failed");
+        }
+    } catch (error) {
+        alert("Unable to delete student");
+    }
+}
+function editStudent(student) {
+    editingStudentId = student.StudentID;
+
+    document.getElementById("studentNumber").value = student.StudentNumber;
+    document.getElementById("firstName").value = student.FirstName;
+    document.getElementById("lastName").value = student.LastName;
+    document.getElementById("email").value = student.Email;
+    document.getElementById("phone").value = student.Phone;
+    document.getElementById("course").value = student.Course;
+    document.getElementById("dateOfBirth").value = student.DateOfBirth
+        ? student.DateOfBirth.substring(0, 10) : "";
+    document.getElementById("gender").value = student.Gender;
+    document.getElementById("address").value = student.Address;
+
+    window.scrollTo(0, 0);
+}
+</script>
+
+</body>
+</html>
